@@ -2,5 +2,5 @@
 # frozen_string_literal: true
 
 module PandocBinary
-  VERSION = "3.13"
+  VERSION = "3.14"
 end

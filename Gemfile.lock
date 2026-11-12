@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    pandoc_binary (3.13)
+    pandoc_binary (3.14)
 
 GEM
   remote: https://rubygems.org/
