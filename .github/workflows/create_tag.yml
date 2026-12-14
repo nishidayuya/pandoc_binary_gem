@@ -18,6 +18,9 @@ jobs:
   build:
     name: Run
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push the commit and the tag
+      id-token: write # for Trusted Publishing on RubyGems.org
     steps:
       - uses: actions/checkout@v7
       - name: Set up Ruby
@@ -64,16 +67,24 @@ jobs:
           fi
         env:
           VERSION: ${{github.event.inputs.version}}
-      - name: Publish to RubyGems
+      - name: Check whether the gem is published
+        id: check_published
         run: |
           set -eux
           version="$(ruby -r./lib/pandoc_binary/version -e 'puts(PandocBinary::VERSION)')"
           if gem install -v "$version" pandoc_binary
           then
             echo 'Do not run "gem push" because that version is installable.'
+            echo "published=true" >> "$GITHUB_OUTPUT"
           else
-            gem build *.gemspec
-            gem push *.gem
+            echo "published=false" >> "$GITHUB_OUTPUT"
           fi
-        env:
-          GEM_HOST_API_KEY: ${{secrets.RUBYGEMS_AUTH_TOKEN}}
+      - name: Configure RubyGems credentials
+        if: steps.check_published.outputs.published == 'false'
+        uses: rubygems/configure-rubygems-credentials@v2
+      - name: Publish to RubyGems
+        if: steps.check_published.outputs.published == 'false'
+        run: |
+          set -eux
+          gem build *.gemspec
+          gem push *.gem
