@@ -10,23 +10,52 @@ if !version
   exit(1)
 end
 
+require "digest"
+require "json"
 require "zlib"
 
 require "pandoc_binary"
 
+# Keep the SHA512 of each executable, before it is gzipped, in the
+# repository. When they are recorded for this version, the fetched
+# executables must match them. Otherwise record them for this version.
+checksums_path = PandocBinary::LIBEXEC_PATH / "sha512.json"
+recorded_checksums = JSON.parse(checksums_path.read) if checksums_path.exist?
+expected_sha512s = recorded_checksums["sha512"] if recorded_checksums&.fetch("version") == version
+
 release = PandocBinary::Release.fetch_by_version(version)
+sha512s = {}
 PandocBinary::ARCHITECTURES.each do |architecture|
   next if architecture.name == "linux-arm64" && Gem::Version.create(version) < "2.12"
 
   output_path = PandocBinary.gzipped_executable_path(architecture: architecture)
   asset = release.asset_by_architecture(architecture)
   raise "asset is not found: version=#{version} architecture=#{architecture.name}" if !asset
+  digest = Digest::SHA512.new
   architecture.fetch_executable(asset: asset) do |f_executable|
     Zlib::GzipWriter.open(output_path, Zlib::BEST_COMPRESSION) do |gzip|
       gzip.mtime = asset.updated_at_time.tv_sec
-      IO.copy_stream(f_executable, gzip)
+      while (chunk = f_executable.read(1024 * 1024))
+        digest.update(chunk)
+        gzip.write(chunk)
+      end
     end
   end
+  sha512s[architecture.name] = digest.hexdigest
+end
+
+if expected_sha512s
+  if sha512s != expected_sha512s
+    $stderr.puts("SHA512 of the fetched executables does not match #{checksums_path}:")
+    (expected_sha512s.keys | sha512s.keys).each do |name|
+      next if expected_sha512s[name] == sha512s[name]
+
+      $stderr.puts("  #{name}: expected=#{expected_sha512s[name].inspect} actual=#{sha512s[name].inspect}")
+    end
+    exit(1)
+  end
+else
+  checksums_path.write(JSON.pretty_generate(version: version, sha512: sha512s) + "\n")
 end
 
 replace_pattern = {
