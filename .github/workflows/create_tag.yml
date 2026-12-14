@@ -86,5 +86,8 @@ jobs:
         if: steps.check_published.outputs.published == 'false'
         run: |
           set -eux
+          version="$(ruby -r./lib/pandoc_binary/version -e 'puts(PandocBinary::VERSION)')"
+          bundle exec ./bin/update_pandoc_binary "$version"
+          test -z "$(git status --short)"
           gem build *.gemspec
           gem push *.gem

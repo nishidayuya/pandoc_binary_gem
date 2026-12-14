@@ -3,6 +3,7 @@
 /_yardoc/
 /coverage/
 /doc/
+/libexec/*.gz
 /libexec/pandoc-linux-amd64
 /libexec/pandoc-linux-arm64
 /libexec/pandoc-macOS
