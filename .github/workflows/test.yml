@@ -8,14 +8,23 @@ on:
 
 jobs:
   test:
-    name: Run
+    name: Run (${{matrix.ruby-version}})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version:
+          - ruby-3.1
+          - ruby-3.2
+          - ruby-3.3
+          - ruby-3.4
+          - ruby-4.0
     steps:
       - uses: actions/checkout@v7
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ruby-3.1
+          ruby-version: ${{matrix.ruby-version}}
       - name: Install dependencies
         run: |
           set -eux
