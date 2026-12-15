@@ -26,7 +26,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ruby-3.1
+          ruby-version: ruby-4.0
       - name: Install dependencies
         run: |
           set -eux
